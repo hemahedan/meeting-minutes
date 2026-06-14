@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# App data
+.streamlit/secrets.toml
+*.log
+output/
+uploads/
+models/
+
+# Audio / generated artifacts
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.ogg
+*.docx
+!docs/**/*.docx
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
