@@ -7,11 +7,37 @@ faster-whisper 内置 VAD 与流式分段，可直接处理数小时的长录音
 
 from __future__ import annotations
 
+import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import Callable
 
 from . import audio
+
+
+def ensure_cuda_dll_path() -> None:
+    """把 pip 安装的 NVIDIA 运行库目录加入 DLL 搜索路径（仅 Windows）。
+
+    faster-whisper 的 GPU 推理依赖 cuBLAS / cuDNN（CUDA 12）。当用户通过
+    ``pip install nvidia-cublas-cu12 nvidia-cudnn-cu12`` 安装这些库时，DLL 位于
+    ``site-packages/nvidia/*/bin``，但默认不在系统 PATH 上，会报
+    ``cublas64_12.dll is not found``。这里在运行时把它们注册进搜索路径。
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import nvidia
+    except ImportError:
+        return
+    base = Path(nvidia.__file__).parent
+    for sub in base.iterdir():
+        bin_dir = sub / "bin"
+        if bin_dir.is_dir():
+            try:
+                os.add_dll_directory(str(bin_dir))
+            except OSError:
+                pass
 
 
 @dataclass
@@ -68,6 +94,20 @@ class Transcriber:
             compute_type = compute_type or auto_compute
 
         self.language = language
+        if device == "cuda":
+            ensure_cuda_dll_path()
+            try:
+                self.model = WhisperModel(
+                    model_size, device="cuda", compute_type=compute_type
+                )
+                self.device = "cuda"
+                self.compute_type = compute_type
+                return
+            except Exception as exc:  # noqa: BLE001
+                # GPU 运行库缺失/不可用时，自动回退到 CPU，避免直接报错。
+                self.cuda_error = str(exc)
+                device, compute_type = "cpu", "int8"
+
         self.device = device
         self.compute_type = compute_type
         self.model = WhisperModel(

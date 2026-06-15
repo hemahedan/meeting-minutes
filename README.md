@@ -73,4 +73,5 @@ meeting-minutes/
 
 - **首次运行很慢？** 第一次会下载 Whisper 模型（large-v3 约 3GB），之后会缓存。
 - **没有 GPU 可以用吗？** 可以，会自动用 CPU；建议用较小模型（如 `small`）以提升速度。
+- **报错 `cublas64_12.dll is not found`？** 这是缺少 GPU 的 CUDA 运行库。安装本项目的依赖（`requirements.txt` 已包含 `nvidia-cublas-cu12`、`nvidia-cudnn-cu12`）即可，程序会在启动时自动把这些库加入 DLL 搜索路径；若仍缺失会自动回退到 CPU 运行。也可单独执行：`pip install nvidia-cublas-cu12 nvidia-cudnn-cu12`。
 - **想要更好的中文识别？** 可后续接入阿里 FunASR/Paraformer 作为可选 ASR 引擎（接口已预留在 `asr.py` 中）。
